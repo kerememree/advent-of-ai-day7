@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Winter Festival Lost & Found Dashboard ❄️</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Snow Animation */
+        .snowflake {
+            position: fixed;
+            top: -10px;
+            z-index: 1;
+            color: white;
+            font-size: 1em;
+            font-family: Arial, sans-serif;
+            text-shadow: 0 0 5px #000;
+            animation: fall linear infinite;
+            opacity: 0.8;
+        }
+
+        @keyframes fall {
+            0% {
+                top: -10%;
+                opacity: 0.8;
+            }
+            100% {
+                top: 100%;
+                opacity: 0.3;
+            }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        header {
+            background: linear-gradient(135deg, #e0f7ff 0%, #b3e5fc 100%);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+            border: 3px solid white;
+        }
+
+        h1 {
+            color: #1565c0;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(255, 255, 255, 0.8);
+        }
+
+        .subtitle {
+            color: #0277bd;
+            font-size: 1.2em;
+            font-style: italic;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+            text-align: center;
+            border: 2px solid #e3f2fd;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+        }
+
+        .stat-number {
+            font-size: 3em;
+            font-weight: bold;
+            color: #1976d2;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            font-size: 1.1em;
+            color: #546e7a;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .urgent-stat {
+            background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
+            border: 2px solid #ef5350;
+        }
+
+        .urgent-stat .stat-number {
+            color: #c62828;
+        }
+
+        .chart-section {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+            margin-bottom: 30px;
+            border: 2px solid #e3f2fd;
+        }
+
+        .chart-section h2 {
+            color: #1565c0;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .chart-container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .inventory-section {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+            border: 2px solid #e3f2fd;
+        }
+
+        .inventory-section h2 {
+            color: #1565c0;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .filter-bar {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            border: 2px solid #2196f3;
+            background: white;
+            color: #2196f3;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            background: #2196f3;
+            color: white;
+        }
+
+        .inventory-grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .inventory-item {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 5px solid #2196f3;
+            transition: all 0.3s ease;
+        }
+
+        .inventory-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .inventory-item.urgent {
+            border-left: 5px solid #f44336;
+            background: #ffebee;
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .item-name {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #1565c0;
+            flex: 1;
+        }
+
+        .badges {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.85em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge.urgent {
+            background: #f44336;
+            color: white;
+        }
+
+        .badge.category {
+            background: #2196f3;
+            color: white;
+        }
+
+        .item-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .detail {
+            font-size: 0.95em;
+            color: #546e7a;
+        }
+
+        .detail strong {
+            color: #1565c0;
+        }
+
+        .merged-badge {
+            background: #4caf50;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 0.75em;
+            margin-left: 10px;
+        }
+
+        footer {
+            text-align: center;
+            color: white;
+            padding: 20px;
+            margin-top: 30px;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filter-bar {
+                justify-content: center;
+            }
+
+            .item-header {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Snow Animation -->
+    <script>
+        // Create snowflakes
+        function createSnowflakes() {
+            const snowflakeChars = ['❄', '❅', '❆'];
+            for (let i = 0; i < 50; i++) {
+                const snowflake = document.createElement('div');
+                snowflake.className = 'snowflake';
+                snowflake.textContent = snowflakeChars[Math.floor(Math.random() * snowflakeChars.length)];
+                snowflake.style.left = Math.random() * 100 + '%';
+                snowflake.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                snowflake.style.animationDelay = Math.random() * 5 + 's';
+                snowflake.style.fontSize = (Math.random() * 10 + 10) + 'px';
+                document.body.appendChild(snowflake);
+            }
+        }
+        createSnowflakes();
+    </script>
+
+    <div class="container">
+        <header>
+            <h1>❄️ Winter Festival Lost & Found ❄️</h1>
+            <p class="subtitle">Your items are waiting for you!</p>
+        </header>
+
+        <!-- Statistics Section -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">9</div>
+                <div class="stat-label">Total Items</div>
+            </div>
+            <div class="stat-card urgent-stat">
+                <div class="stat-number">4</div>
+                <div class="stat-label">🚨 Urgent Items</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">5</div>
+                <div class="stat-label">Duplicates Merged</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">6</div>
+                <div class="stat-label">Categories</div>
+            </div>
+        </div>
+
+        <!-- Chart Section -->
+        <div class="chart-section">
+            <h2>📊 Items by Category</h2>
+            <div class="chart-container">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Inventory Section -->
+        <div class="inventory-section">
+            <h2>🔍 Cleaned Inventory</h2>
+            
+            <div class="filter-bar">
+                <button class="filter-btn active" onclick="filterItems('all')">All Items</button>
+                <button class="filter-btn" onclick="filterItems('urgent')">🚨 Urgent Only</button>
+                <button class="filter-btn" onclick="filterItems('Electronics')">Electronics</button>
+                <button class="filter-btn" onclick="filterItems('Clothing')">Clothing</button>
+                <button class="filter-btn" onclick="filterItems('Personal')">Personal</button>
+                <button class="filter-btn" onclick="filterItems('Keys')">Keys</button>
+                <button class="filter-btn" onclick="filterItems('Accessories')">Accessories</button>
+                <button class="filter-btn" onclick="filterItems('Other')">Other</button>
+            </div>
+
+            <div class="inventory-grid" id="inventoryGrid">
+                <!-- Items will be inserted here by JavaScript -->
+            </div>
+        </div>
+
+        <footer>
+            <p>🎄 Winter Festival Lost & Found Dashboard | Processed with AI ❄️</p>
+            <p>Last Updated: December 10, 2025</p>
+        </footer>
+    </div>
+
+    <script>
+        // Inventory Data (Merged & Processed)
+        const inventory = [
+            {
+                id: 1,
+                name: "Blue Scarf",
+                category: "Clothing",
+                location: "Ice Rink / Ice Skating Area",
+                time: "14:00 - 14:15",
+                urgent: false,
+                merged: true,
+                mergedCount: 2,
+                details: "Found near ice rink and skating area"
+            },
+            {
+                id: 2,
+                name: "iPhone 13 Pro (Black Case)",
+                category: "Electronics",
+                location: "Storytelling Tent",
+                time: "15:00",
+                urgent: true,
+                merged: false,
+                details: "Black case, found at storytelling tent"
+            },
+            {
+                id: 3,
+                name: "Red Mitten (Kid's, Left Hand)",
+                category: "Clothing",
+                location: "Cocoa Booth / Hot Chocolate Stand",
+                time: "14:30 - 14:35",
+                urgent: false,
+                merged: true,
+                mergedCount: 2,
+                details: "Children's left-hand mitten"
+            },
+            {
+                id: 4,
+                name: "Toyota Car Keys",
+                category: "Keys",
+                location: "Parking Lot B / Main Entrance Parking",
+                time: "10:00 AM (Morning)",
+                urgent: true,
+                merged: true,
+                mergedCount: 2,
+                details: "Toyota car keys found in parking area"
+            },
+            {
+                id: 5,
+                name: "Gold Ring",
+                category: "Accessories",
+                location: "Women's Bathroom",
+                time: "16:00",
+                urgent: true,
+                merged: false,
+                details: "Gold ring found in women's restroom"
+            },
+            {
+                id: 6,
+                name: "Black Knit Beanie",
+                category: "Clothing",
+                location: "Food Court / Pizza Stall",
+                time: "12:00",
+                urgent: false,
+                merged: true,
+                mergedCount: 2,
+                details: "Black beanie found near food area"
+            },
+            {
+                id: 7,
+                name: "Samsung Galaxy (Cracked Screen)",
+                category: "Electronics",
+                location: "Ice Rink",
+                time: "17:00",
+                urgent: true,
+                merged: false,
+                details: "Samsung phone with cracked screen"
+            },
+            {
+                id: 8,
+                name: "Brown Teddy Bear",
+                category: "Other",
+                location: "Lost Child Center / Information Desk",
+                time: "11:00 - 11:10",
+                urgent: false,
+                merged: true,
+                mergedCount: 2,
+                details: "Brown teddy bear, likely child's toy"
+            },
+            {
+                id: 9,
+                name: "Brown Leather Wallet (John Doe)",
+                category: "Personal",
+                location: "Ticket Booth",
+                time: "Not specified",
+                urgent: true,
+                merged: false,
+                details: "Contains ID with name John Doe"
+            }
+        ];
+
+        // Render Inventory
+        function renderInventory(filter = 'all') {
+            const grid = document.getElementById('inventoryGrid');
+            grid.innerHTML = '';
+
+            let filteredItems = inventory;
+            
+            if (filter === 'urgent') {
+                filteredItems = inventory.filter(item => item.urgent);
+            } else if (filter !== 'all') {
+                filteredItems = inventory.filter(item => item.category === filter);
+            }
+
+            filteredItems.forEach(item => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = `inventory-item ${item.urgent ? 'urgent' : ''}`;
+                
+                itemDiv.innerHTML = `
+                    <div class="item-header">
+                        <div class="item-name">
+                            ${item.name}
+                            ${item.merged ? `<span class="merged-badge">Merged ${item.mergedCount}x</span>` : ''}
+                        </div>
+                        <div class="badges">
+                            ${item.urgent ? '<span class="badge urgent">🚨 URGENT</span>' : ''}
+                            <span class="badge category">${item.category}</span>
+                        </div>
+                    </div>
+                    <div class="item-details">
+                        <div class="detail"><strong>📍 Location:</strong> ${item.location}</div>
+                        <div class="detail"><strong>🕐 Time:</strong> ${item.time}</div>
+                    </div>
+                    <div style="margin-top: 10px; font-size: 0.9em; color: #546e7a;">
+                        ${item.details}
+                    </div>
+                `;
+                
+                grid.appendChild(itemDiv);
+            });
+
+            if (filteredItems.length === 0) {
+                grid.innerHTML = '<p style="text-align: center; color: #999; padding: 40px;">No items found for this filter.</p>';
+            }
+        }
+
+        // Filter Items
+        function filterItems(filter) {
+            // Update active button
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            renderInventory(filter);
+        }
+
+        // Initialize Chart
+        const ctx = document.getElementById('categoryChart').getContext('2d');
+        
+        // Count items by category
+        const categoryCounts = {};
+        inventory.forEach(item => {
+            categoryCounts[item.category] = (categoryCounts[item.category] || 0) + 1;
+        });
+
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(categoryCounts),
+                datasets: [{
+                    label: 'Items by Category',
+                    data: Object.values(categoryCounts),
+                    backgroundColor: [
+                        '#2196F3', // Blue
+                        '#64B5F6', // Light Blue
+                        '#1976D2', // Dark Blue
+                        '#90CAF9', // Lighter Blue
+                        '#42A5F5', // Medium Blue
+                        '#E3F2FD'  // Very Light Blue
+                    ],
+                    borderColor: '#fff',
+                    borderWidth: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: {
+                                size: 14
+                            }
+                        }
+                    },
+                    title: {
+                        display: false
+                    }
+                }
+            }
+        });
+
+        // Initial render
+        renderInventory();
+    </script>
+</body>
+</html>
